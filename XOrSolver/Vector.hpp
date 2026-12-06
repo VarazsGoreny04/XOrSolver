@@ -1,15 +1,15 @@
 #pragma once
 
-#ifdef NDEBUG
-	#undef NDEBUG
-	#include <cassert>
-	#define NDEBUG
-#else
-	#include <cassert>
-#endif // NDEBUG
 #include <iostream>
 #include <functional>
-#include <stdlib.h>
+#include <stdexcept>
+#include <string>
+
+/// <summary>Gets the name of a valid variable or function.</summary>
+#define nameof(name) ((void) sizeof(typeid(name)), #name)
+
+/// <summary>Gets the file and line number where the macro is used.</summary>
+#define lineinfo __FILE__ + (":" + std::to_string(__LINE__))
 
 /// <summary>
 /// A mathematical vector.
@@ -34,8 +34,14 @@ private:
 	/// </summary>
 	/// <param name="index">The the last index of the vector.</param>
 	/// <param name="value">The element.</param>
-	void maker(size_t index, T value) {
-		assert(index + 1 == length);
+	/// <exception cref="std::overflow_error">The value stream cannot be longer than the size of the vector.</exception>
+	/// <exception cref="std::underflow_error">The value stream cannot be shorter than the size of the vector.</exception>
+	void maker(size_t index, T value)
+	{
+		if (index >= length)
+			throw std::overflow_error("The value stream cannot be longer than the size of the vector (" + std::to_string(length) + ")!");
+		else if (index + 1ull < length)
+			throw std::underflow_error("The value stream cannot be shorter than the size of the vector (" + std::to_string(length) + ")!");
 
 		vector[index] = value;
 	}
@@ -47,21 +53,26 @@ private:
 	/// <param name="index">The first index to fill the elements from.</param>
 	/// <param name="value">One element.</param>
 	/// <param name="values">The collection of the elements.</param>
+	/// <exception cref="std::overflow_error">The value stream cannot be longer than the size of the vector.</exception>
+	/// <exception cref="std::underflow_error">The value stream cannot be shorter than the size of the vector.</exception>
 	template <typename... Args>
-	void maker(size_t index, T value, Args... values) {
-		assert(index < length);
+	void maker(size_t index, T value, Args... values)
+	{
+		if (index >= length)
+			throw std::overflow_error("The value stream cannot be longer than the size of the vector (" + std::to_string(length) + ")!");
 
 		vector[index] = value;
 
-		maker(index + 1, values...);
+		maker(index + 1ull, values...);
 	}
 
 public:
 	/// <summary>
 	/// Creates an empty vector.
 	/// </summary>
-	Vector() {
-		this->length = 0;
+	inline Vector()
+	{
+		this->length = 0ull;
 		this->vector = nullptr;
 	}
 
@@ -69,9 +80,10 @@ public:
 	/// Creates a vector with the given size.
 	/// </summary>
 	/// <param name="length">The size of the vector.</param>
-	Vector(const size_t length) {
+	inline Vector(const size_t length)
+	{
 		this->length = length;
-		this->vector = this->length > 0 ? new T[this->length]{} : nullptr;
+		this->vector = this->length > 0ull ? new T[this->length]{} : nullptr;
 	}
 
 	/// <summary>
@@ -83,21 +95,17 @@ public:
 		this->length = other.length;
 		this->vector = new T[length];
 
-		for (size_t i = 0; i < this->length; ++i)
+		for (size_t i = 0ull; i < this->length; ++i)
 			this->vector[i] = other.vector[i];
 	}
 
 	/// <summary>
 	/// Deconstructs this vector.
 	/// </summary>
-	~Vector() {
-		delete[] vector;
-	}
+	inline ~Vector() { delete[] vector; }
 
 	/// <returns>The length of this vector.</returns>
-	const size_t getLength() const {
-		return length;
-	}
+	inline size_t getLength() const { return length; }
 
 	/// <summary>
 	/// Fills the vector with the given elements.
@@ -105,9 +113,12 @@ public:
 	/// <typeparam name="Args">The type of the collection of the elements.</typeparam>
 	/// <param name="values">The collection of the elements.</param>
 	/// <returns>This vector.</returns>
+	/// <exception cref="std::overflow_error">The value stream cannot be longer than the size of the vector.</exception>
+	/// <exception cref="std::underflow_error">The value stream cannot be shorter than the size of the vector.</exception>
 	template <typename... Args>
-	Vector<T>& make(Args... values) {
-		maker(0, values...);
+	inline Vector<T>& make(Args... values)
+	{
+		maker(0ull, values...);
 
 		return *this;
 	}
@@ -117,8 +128,14 @@ public:
 	/// </summary>
 	/// <param name="index">The index.</param>
 	/// <returns>A copy of the element.</returns>
-	T at(const size_t index) const {
-		assert(index < length);
+	/// <exception cref="std::out_of_range">The index cannot be larger than the size of the vector!</exception>
+	inline T at(const size_t index) const
+	{
+		if (index >= length)
+		{
+			throw std::out_of_range(lineinfo + " The '" + nameof(index) + "' (" + std::to_string(index) +
+				") cannot be larger than the size of the vector (" + std::to_string(length) + ")!");
+		}
 
 		return vector[index];
 	}
@@ -129,8 +146,14 @@ public:
 	/// <param name="index">The index of the element.</param>
 	/// <param name="value">The value.</param>
 	/// <returns>This vector.</returns>
-	Vector<T>& put(const size_t index, const T value) {
-		assert(index < length);
+	/// <exception cref="std::out_of_range">The index cannot be larger than the size of the vector!</exception>
+	inline Vector<T>& put(const size_t index, const T value)
+	{
+		if (index >= length)
+		{
+			throw std::out_of_range(lineinfo + " The '" + nameof(index) + "' (" + std::to_string(index) +
+				") cannot be larger than the size of the vector (" + std::to_string(length) + ")!");
+		}
 
 		vector[index] = value;
 
@@ -143,12 +166,18 @@ public:
 	/// <param name="a">The first vector.</param>
 	/// <param name="b">The second vector.</param>
 	/// <returns>The created vector.</returns>
-	static Vector<T> add(const Vector<T>& a, const Vector<T>& b) {
-		assert(a.length == b.length);
+	/// <exception cref="std::length_error">The size of the vectors must be equal.</exception>
+	static Vector<T> add(const Vector<T>& a, const Vector<T>& b)
+	{
+		if (a.length != b.length)
+		{
+			throw std::length_error(lineinfo + " The size of '" + nameof(a) + "' (" + std::to_string(a.length) +
+				") must be equal to the size of '" + nameof(b) + "' (" + std::to_string(b.length) + ")!");
+		}
 
 		Vector<T> result(a.length);
 
-		for (size_t i = 0; i < result.length; ++i)
+		for (size_t i = 0ull; i < result.length; ++i)
 			result.vector[i] = a.vector[i] + b.vector[i];
 
 		return result;
@@ -160,12 +189,18 @@ public:
 	/// <param name="a">The first vector.</param>
 	/// <param name="b">The second vector.</param>
 	/// <returns>The created vector.</returns>
-	static Vector<T> subtract(const Vector<T>& a, const Vector<T>& b) {
-		assert(a.length == b.length);
+	/// <exception cref="std::length_error">The size of the vectors must be equal.</exception>
+	static Vector<T> subtract(const Vector<T>& a, const Vector<T>& b)
+	{
+		if (a.length != b.length)
+		{
+			throw std::length_error(lineinfo + " The size of '" + nameof(a) + "' (" + std::to_string(a.length) +
+				") must be equal to the size of '" + nameof(b) + "' (" + std::to_string(b.length) + ")!");
+		}
 
 		Vector<T> result(a.length);
 
-		for (size_t i = 0; i < result.length; ++i)
+		for (size_t i = 0ull; i < result.length; ++i)
 			result.vector[i] = a.vector[i] - b.vector[i];
 
 		return result;
@@ -177,12 +212,18 @@ public:
 	/// <param name="a">The first vector.</param>
 	/// <param name="b">The second vector.</param>
 	/// <returns>The result value.</returns>
-	static T product(const Vector<T>& a, const Vector<T>& b) {
-		assert(a.length == b.length);
+	/// <exception cref="std::length_error">The size of the vectors must be equal.</exception>
+	static T product(const Vector<T>& a, const Vector<T>& b)
+	{
+		if (a.length != b.length)
+		{
+			throw std::length_error(lineinfo + " The size of '" + nameof(a) + "' (" + std::to_string(a.length) +
+				") must be equal to the size of '" + nameof(b) + "' (" + std::to_string(b.length) + ")!");
+		}
 
 		T result{};
 
-		for (size_t i = 0; i < a.length; ++i)
+		for (size_t i = 0ull; i < a.length; ++i)
 			result = result + a.vector[i] * b.vector[i];
 
 		return result;
@@ -194,10 +235,11 @@ public:
 	/// <param name="a">The vector.</param>
 	/// <param name="b">The value.</param>
 	/// <returns>The created vector.</returns>
-	static Vector<T> scale(const Vector<T>& a, const T b) {
+	static Vector<T> scale(const Vector<T>& a, const T b)
+	{
 		Vector<T> result(a.length);
 
-		for (size_t i = 0; i < a.length; ++i)
+		for (size_t i = 0ull; i < a.length; ++i)
 			result.vector[i] = a.vector[i] * b;
 
 		return result;
@@ -209,12 +251,18 @@ public:
 	/// <param name="a">The vector to scale.</param>
 	/// <param name="b">The vector to scale by.</param>
 	/// <returns>The created vector.</returns>
-	static Vector<T> scale(const Vector<T>& a, const Vector<T>& b) {
-		assert(a.length == b.length);
+	/// <exception cref="std::length_error">The size of the vectors must be equal.</exception>
+	static Vector<T> scale(const Vector<T>& a, const Vector<T>& b)
+	{
+		if (a.length != b.length)
+		{
+			throw std::length_error(lineinfo + " The size of '" + nameof(a) + "' (" + std::to_string(a.length) +
+				") must be equal to the size of '" + nameof(b) + "' (" + std::to_string(b.length) + ")!");
+		}
 
 		Vector<T> result(a.length);
 
-		for (size_t i = 0; i < a.length; ++i)
+		for (size_t i = 0ull; i < a.length; ++i)
 			result.vector[i] = a.vector[i] * b.vector[i];
 
 		return result;
@@ -226,25 +274,28 @@ public:
 	/// <param name="a">The vector.</param>
 	/// <param name="predicate">The function.</param>
 	/// <returns>The created vector.</returns>
-	static Vector<T> apply(const Vector<T>& a, std::function<T(const T)> predicate) {
+	static Vector<T> apply(const Vector<T>& a, std::function<T(const T)> predicate)
+	{
 		Vector<T> result(a.length);
 
-		for (size_t i = 0; i < a.length; ++i)
+		for (size_t i = 0ull; i < a.length; ++i)
 			result.vector[i] = predicate(a.vector[i]);
 
 		return result;
 	}
 
-	Vector<T>& operator=(const Vector<T>& other) {
+	Vector<T>& operator=(const Vector<T>& other)
+	{
 		if (this == &other)
 			return *this;
 
 		T* newVector = nullptr;
 
-		if (other.length > 0) {
+		if (other.length > 0ull)
+		{
 			newVector = new T[other.length];
 
-			for (size_t i = 0; i < other.length; ++i)
+			for (size_t i = 0ull; i < other.length; ++i)
 				newVector[i] = other.vector[i];
 		}
 
@@ -256,27 +307,22 @@ public:
 		return *this;
 	}
 
-	Vector<T> operator+(const Vector<T>& b) const {
-		return Vector<T>::add(*this, b);
-	}
+	inline Vector<T> operator+(const Vector<T>& b) const { return Vector<T>::add(*this, b); }
 
-	Vector<T> operator-(const Vector<T>& b) const {
-		return Vector<T>::subtract(*this, b);
-	}
+	inline Vector<T> operator-(const Vector<T>& b) const { return Vector<T>::subtract(*this, b); }
 
-	T operator*(const Vector<T>& b) const {
-		return Vector<T>::product(*this, b);
-	}
+	inline T operator*(const Vector<T>& b) const { return Vector<T>::product(*this, b); }
 };
 
 template <typename T>
-std::ostream& operator<<(std::ostream& out, const Vector<T>& a) {
+std::ostream& operator<<(std::ostream& out, const Vector<T>& a)
+{
 	out << "[ ";
 
-	if (a.getLength() > 0)
-		out << a.at(0);
+	if (a.getLength() > 0ull)
+		out << a.at(0ull);
 
-	for (size_t i = 1; i < a.getLength(); ++i)
+	for (size_t i = 1ull; i < a.getLength(); ++i)
 		out << ", " << a.at(i);
 
 	out << " ]";

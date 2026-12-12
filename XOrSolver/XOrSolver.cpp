@@ -69,10 +69,10 @@ int main()
 
 	try
 	{
-		// SimpleNeuron::run(1e-5f, 1e+2f, twicePlusOneStates);
-		// ComplexNeuron::run(1e-2f, 1e+2f, orStates);
-		// SimpleBackpropagatingNeuron::run(1e-1f, twiceStates);
-		// ComplexBackpropagatingNeuron::run(1e+1f, orStates);
+		// SimpleNeuron::run(twicePlusOneStates, 1e-5f, 1e+2f);
+		// ComplexNeuron::run(orStates, 1e-2f, 1e+2f);
+		// SimpleBackpropagatingNeuron::run(twiceStates, 1e-1f);
+		// ComplexBackpropagatingNeuron::run(orStates, 1e+1f);
 
 		/*{
 			Matrix<float> dataset = Matrix<float>(xorStates);
@@ -83,10 +83,10 @@ int main()
 				datasetMV.put(1, y, Vector<float>(1).put(0, dataset.at(2, y)));
 			}
 
-			NeuralNetwork::run({2, 2, 1}, 1e+1f, datasetMV);
+			NeuralNetwork::run({2, 2, 1}, datasetMV, 1e+1f);
 		}*/
 
-		NeuralNetwork::run({ 2ull, 2ull, 2ull }, 1e+1f, addStates);
+		NeuralNetwork::run({ 2ull, 2ull, 2ull }, addStates, 1e+1f);
 	}
 	catch (const std::exception& e)
 	{

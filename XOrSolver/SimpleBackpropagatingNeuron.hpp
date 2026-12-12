@@ -25,11 +25,6 @@ private:
 	float bias;
 
 	/// <summary>
-	/// The learning rate of the backpropagation algorithm.
-	/// </summary>
-	float learningRate;
-
-	/// <summary>
 	/// Creates a random value between -e and e.
 	/// </summary>
 	/// <returns>The created value.</returns>
@@ -71,13 +66,10 @@ public:
 	/// <summary>
 	/// Creates a SimpleBackpropagatingNeuron by the given values.
 	/// </summary>
-	/// <param name="learningRate">The learning rate of the backpropagation algorithm.</param>
-	SimpleBackpropagatingNeuron(float learningRate)
+	SimpleBackpropagatingNeuron()
 	{
 		this->weight = randE();
 		this->bias = 0.f;
-
-		this->learningRate = learningRate;
 	}
 
 	/// <summary>
@@ -100,7 +92,7 @@ public:
 	/// <exception cref="std::length_error">The X size of the dataset must be 2.</exception>
 	float totalLoss(const Matrix<float>& dataset) const
 	{
-		if (dataset.getLengthX() == 2ull)
+		if (dataset.getLengthX() != 2ull)
 			throw std::length_error(lineinfo + " The X size of the '" + nameof(dataset) + "' (" + std::to_string(dataset.getLengthX()) + ") must be 2!");
 
 		float result = 0.f;
@@ -115,9 +107,10 @@ public:
 	/// Back-propagates the network.
 	/// </summary>
 	/// <param name="dataset">The set of input and expected output values in a matrix.</param>
+	/// <param name="learningRate">The learning rate of the backpropagation algorithm.</param>
 	/// <returns>The new total loss.</returns>
 	/// <exception cref="std::length_error">The X size of the dataset must be 2.</exception>
-	float backward(const Matrix<float>& dataset)
+	float backward(const Matrix<float>& dataset, float learningRate)
 	{
 		if (dataset.getLengthX() != 2ull)
 			throw std::length_error(lineinfo + " The X size of the '" + nameof(dataset) + "' (" + std::to_string(dataset.getLengthX()) + ") must be 2!");
@@ -145,12 +138,12 @@ public:
 	/// <summary>
 	/// Builds a network and trains it on the given dataset.
 	/// </summary>
-	/// <param name="learningRate">The learning rate of the backpropagation.</param>
 	/// <param name="dataset">The set of input and expected output values in a matrix.</param>
+	/// <param name="learningRate">The learning rate of the backpropagation.</param>
 	/// <exception cref="std::length_error">The X size of the dataset must be 2.</exception>
-	static void run(float learningRate, const Matrix<float>& dataset)
+	static void run(const Matrix<float>& dataset, float learningRate)
 	{
-		SimpleBackpropagatingNeuron n(learningRate);
+		SimpleBackpropagatingNeuron n;
 
 		std::cout << "Initial weight: " << n.weight << std::endl
 			<< "Initial bias: " << n.bias << std::endl << std::endl;
@@ -158,7 +151,7 @@ public:
 		float loss = 1.f;
 		for (size_t i = 0ull; i < 1e+4 && loss > 1e-6; ++i)
 		{
-			loss = n.backward(dataset);
+			loss = n.backward(dataset, learningRate);
 
 			//std::cout << "Current loss: " << loss << "  Current weight: " << n.weight << "  Current bias: " << n.bias << std::endl;
 		}

@@ -30,11 +30,6 @@ private:
 	float bias;
 
 	/// <summary>
-	/// The learning rate of the backpropagation algorithm.
-	/// </summary>
-	float learningRate;
-
-	/// <summary>
 	/// Creates a random value between -e and e.
 	/// </summary>
 	/// <returns>The created value.</returns>
@@ -95,14 +90,11 @@ public:
 	/// <summary>
 	/// Creates a ComplexBackpropagatingNeuron by the given values.
 	/// </summary>
-	/// <param name="learningRate">The learning rate of the backpropagation algorithm.</param>
-	ComplexBackpropagatingNeuron(float learningRate)
+	ComplexBackpropagatingNeuron()
 	{
 		this->weight1 = randE();
 		this->weight2 = randE();
 		this->bias = 0.f;
-
-		this->learningRate = learningRate;
 	}
 
 	/// <summary>
@@ -141,9 +133,10 @@ public:
 	/// Back-propagates the network.
 	/// </summary>
 	/// <param name="dataset">The set of input and expected output values in a matrix.</param>
+	/// <param name="learningRate">The learning rate of the backpropagation algorithm.</param>
 	/// <returns>The new total loss.</returns>
 	/// <exception cref="std::length_error">The X size of the dataset must be 3.</exception>
-	float backward(const Matrix<float>& dataset)
+	float backward(const Matrix<float>& dataset, float learningRate)
 	{
 		if (dataset.getLengthX() != 3ull)
 			throw std::length_error(lineinfo + " The X size of the '" + nameof(dataset) + "' (" + std::to_string(dataset.getLengthX()) + ") must be 3!");
@@ -177,12 +170,12 @@ public:
 	/// <summary>
 	/// Builds a network and trains it on the given dataset.
 	/// </summary>
-	/// <param name="learningRate">The learning rate of the backpropagation.</param>
 	/// <param name="dataset">The set of input and expected output values in a matrix.</param>
+	/// <param name="learningRate">The learning rate of the backpropagation.</param>
 	/// <exception cref="std::length_error">The X size of the dataset must be 3.</exception>
-	static void run(float learningRate, const Matrix<float>& dataset)
+	static void run(const Matrix<float>& dataset, float learningRate)
 	{
-		ComplexBackpropagatingNeuron n(learningRate);
+		ComplexBackpropagatingNeuron n;
 
 		std::cout << "Initial weight1: " << n.weight1 << std::endl
 			<< "Initial weight1: " << n.weight2 << std::endl
@@ -191,7 +184,7 @@ public:
 		float loss = 1.f;
 		for (size_t i = 0ull; i < 1e+4 && loss > 1e-6; ++i)
 		{
-			loss = n.backward(dataset);
+			loss = n.backward(dataset, learningRate);
 
 			/*std::cout << "Current loss: " << loss <<
 				"  Current weight1: " << n.weight1 <<

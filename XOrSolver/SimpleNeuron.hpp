@@ -25,16 +25,6 @@ private:
 	float bias;
 
 	/// <summary>
-	/// The epsilon value used in the finite derivative calculation.
-	/// </summary>
-	float epsilon;
-
-	/// <summary>
-	/// The learning rate of the backpropagation algorithm.
-	/// </summary>
-	float learningRate;
-
-	/// <summary>
 	/// Creates a random value between -e and e.
 	/// </summary>
 	/// <returns>The created value.</returns>
@@ -63,15 +53,10 @@ public:
 	/// <summary>
 	/// Creates a SimpleNeuron by the given values.
 	/// </summary>
-	/// <param name="epsilon">The epsilon value used in the finite derivative calculation.</param>
-	/// <param name="learningRate">The learning rate of the backpropagation algorithm.</param>
-	SimpleNeuron(float epsilon, float learningRate)
+	SimpleNeuron()
 	{
 		this->weight = randE();
 		this->bias = 0.f;
-
-		this->epsilon = epsilon;
-		this->learningRate = learningRate;
 	}
 
 	/// <summary>
@@ -109,9 +94,11 @@ public:
 	/// Back-propagates the network.
 	/// </summary>
 	/// <param name="dataset">The set of input and expected output values in a matrix.</param>
+	/// <param name="epsilon">The epsilon value used in the finite derivative calculation.</param>
+	/// <param name="learningRate">The learning rate of the backpropagation algorithm.</param>
 	/// <returns>The new total loss.</returns>
 	/// <exception cref="std::length_error">The X size of the dataset must be 2.</exception>
-	float backward(const Matrix<float>& dataset)
+	float backward(const Matrix<float>& dataset, float epsilon, float learningRate)
 	{
 		const float initialWeight = weight;
 		const float initialBias = bias;
@@ -136,13 +123,13 @@ public:
 	/// <summary>
 	/// Builds a network and trains it on the given dataset.
 	/// </summary>
+	/// <param name="dataset">The set of input and expected output values in a matrix.</param>
 	/// <param name="epsilon">The epsilon value used in the finite derivative.</param>
 	/// <param name="learningRate">The learning rate of the backpropagation.</param>
-	/// <param name="dataset">The set of input and expected output values in a matrix.</param>
 	/// <exception cref="std::length_error">The X size of the dataset must be 2.</exception>
-	static void run(float epsilon, float learningRate, const Matrix<float>& dataset)
+	static void run(const Matrix<float>& dataset, float epsilon, float learningRate)
 	{
-		SimpleNeuron n(epsilon, learningRate);
+		SimpleNeuron n;
 
 		std::cout << "Initial weight: " << n.weight << std::endl
 			<< "Initial bias: " << n.bias << std::endl << std::endl;
@@ -150,7 +137,7 @@ public:
 		float loss = 1.f;
 		for (size_t i = 0ull; i < 1e+4 && loss > 1e-6; ++i)
 		{
-			loss = n.backward(dataset);
+			loss = n.backward(dataset, epsilon, learningRate);
 
 			//std::cout << "Current loss: " << loss << "  Current weight: " << n.weight << "  Current bias: " << n.bias << std::endl;
 		}

@@ -1,14 +1,14 @@
 #pragma once
 
+#include <fstream>
+#include <iostream>
 #define _USE_MATH_DEFINES
 #include <math.h>
-#include <vector>
-#include <iostream>
-#include <fstream>
 #include <stdexcept>
 #include <stdlib.h>
 #include <string>
 #include <sstream>
+#include <vector>
 #include "Vector.hpp"
 #include "Matrix.hpp"
 
@@ -109,11 +109,6 @@ private:
 	/// The biases of a certain layer can be accessed by the index of the layer to get a vector of biases out of the outer vector.
 	/// </summary>
 	Vector<Vector<float>> biases;
-
-	/// <summary>
-	/// The learning rate of the backpropagation algorithm.
-	/// </summary>
-	float learningRate;
 
 	/// <summary>
 	/// Creates a random value between -e and e.
@@ -268,9 +263,8 @@ public:
 	/// Creates a NeuralNetwork by the given values.
 	/// </summary>
 	/// <param name="layers">The number of neurons in each layer.</param>
-	/// <param name="learningRate">The learning rate of the backpropagation algorithm.</param>
 	/// <exception cref="std::length_error">The size of the layers cannot be 0.</exception>
-	NeuralNetwork(const std::vector<size_t>& layers, float learningRate)
+	NeuralNetwork(const std::vector<size_t>& layers)
 	{
 		if (layers.size() < 1ull)
 			throw std::length_error(lineinfo + " The size of the '" + nameof(layers) + "' cannot be 0! Cannot create an empty network!");
@@ -303,8 +297,6 @@ public:
 
 			prev = next;
 		}
-
-		this->learningRate = learningRate;
 	}
 
 	/// <summary>
@@ -371,6 +363,7 @@ public:
 	/// Back-propagates the network.
 	/// </summary>
 	/// <param name="dataset">The set of input and expected output values in a matrix.</param>
+	/// <param name="learningRate">The learning rate of the backpropagation algorithm.</param>
 	/// <returns>The new total loss.</returns>
 	/// <exception cref="std::length_error">
 	/// The X size of the dataset must be 2
@@ -381,7 +374,7 @@ public:
 	/// - and -
 	/// the size of the weightChanges and the biasChanges must be equal to the size of the layers.
 	/// </exception>
-	float backward(const Matrix<Vector<float>>& dataset)
+	float backward(const Matrix<Vector<float>>& dataset, float learningRate)
 	{
 		if (dataset.getLengthX() != 2ull)
 			throw std::length_error(lineinfo + " The X size of the '" + nameof(dataset) + "' (" + std::to_string(dataset.getLengthX()) + ") must be 2!");
@@ -431,8 +424,6 @@ public:
 		for (size_t i = 0ull; i < length; ++i)
 			file << nn.weights.at(i).getLengthX() << '\t';
 		file << nn.weights.at(length - 1ull).getLengthY() << '\n';
-
-		file << nn.learningRate << '\n';
 
 		for (size_t i = 0ull; i < length; ++i)
 		{
@@ -489,13 +480,6 @@ public:
 			while (std::getline(lineStream, token, '\t'))
 				layers.push_back(stoi(token));
 		}
-
-		float learningRate;
-
-		if (std::getline(file, line))
-			learningRate = stof(line);
-		else
-			throw std::runtime_error("The data in the file (" + std::string(fileName) + ") is corrupted!");
 
 		const size_t layerCount = layers.size();
 		Vector<Matrix<float>> weights(layerCount - 1ull);
@@ -570,7 +554,7 @@ public:
 
 		file.close();
 
-		NeuralNetwork nn(layers, learningRate);
+		NeuralNetwork nn(layers);
 		nn.weights = weights;
 		nn.biases = biases;
 
@@ -581,8 +565,8 @@ public:
 	/// Builds a network and trains it on the given dataset.
 	/// </summary>
 	/// <param name="layers">The number of neurons in each layer.</param>
-	/// <param name="learningRate">The learning rate of the backpropagation.</param>
 	/// <param name="dataset">The set of input and expected output values in a matrix.</param>
+	/// <param name="learningRate">The learning rate of the backpropagation.</param>
 	/// <exception cref="std::length_error">
 	/// The X size of the dataset must be 2
 	/// - and
@@ -592,9 +576,9 @@ public:
 	/// - and -
 	/// the size of the weightChanges and the biasChanges must be equal to the size of the layers.
 	/// </exception>
-	static void run(const std::vector<size_t>& layers, float learningRate, const Matrix<Vector<float>>& dataset)
+	static void run(const std::vector<size_t>& layers, const Matrix<Vector<float>>& dataset, float learningRate)
 	{
-		NeuralNetwork n(layers, learningRate);
+		NeuralNetwork n(layers);
 
 		std::cout << "Initial weights: " << n.weights << std::endl
 			<< "Initial biases: " << n.biases << std::endl << std::endl;
@@ -602,7 +586,7 @@ public:
 		float loss = 1.f;
 		for (size_t i = 0ull; i < 1e+3 && loss > 1e-6; ++i)
 		{
-			loss = n.backward(dataset);
+			loss = n.backward(dataset, learningRate);
 
 			//std::cout << "Current loss: " << loss << "  Current weights: " << n.weights << "  Current biases: " << n.biases << std::endl << std::endl;
 		}
